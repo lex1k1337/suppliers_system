@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+    <h1>Главная страница</h1>
+
+
+    <p class="section-note">
+        Информационная система предназначена для учета поставщиков, деталей, истории цен и поставок.
+    </p>
+
+    <div class="toolbar" style="justify-content: flex-start;">
+        <a class="btn" href="/suppliers/">Поставщики</a>
+        <a class="btn" href="/parts/">Детали</a>
+        <a class="btn" href="/prices/">История цен</a>
+        <a class="btn" href="/purchases/">Поставки</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}История цен{% endblock %}
+
+{% block content %}
+    <h1>История цен</h1>
+
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <select style="width: 220px;">
+                <option>Все поставщики</option>
+                <option>ООО Ромашка</option>
+                <option>ЗАО Вектор</option>
+                <option>ИП Смирнов</option>
+            </select>
+
+            <select style="width: 220px;">
+                <option>Все детали</option>
+                <option>Подшипник</option>
+                <option>Втулка</option>
+                <option>Шестерня</option>
+            </select>
+        </div>
+        <a class="btn" href="/prices/create/">Добавить цену</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Поставщик</th>
+                <th>Деталь</th>
+                <th>Дата начала</th>
+                <th>Цена</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for price in prices %}
+            <tr>
+                <td>{{ price.supplier }}</td>
+                <td>{{ price.part }}</td>
+                <td>{{ price.start_date }}</td>
+                <td>{{ price.value }} ₽</td>
+                <td class="actions">
+                    <a href="#">Редактировать</a>
+                    <a href="#">Удалить</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+<!--    <div class="pagination">-->
+<!--        <a href="#">Назад</a>-->
+<!--        <span class="active">1</span>-->
+<!--        <a href="#">2</a>-->
+<!--        <a href="#">Вперёд</a>-->
+<!--    </div>-->
+{% endblock %}

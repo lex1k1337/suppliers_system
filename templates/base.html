@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}ИС учета поставщиков{% endblock %}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            color: #222;
+        }
+
+        header {
+            background: #1f3b5b;
+            color: white;
+            padding: 18px 32px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        nav {
+            background: #2d4f73;
+            padding: 0 32px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        nav a {
+            display: inline-block;
+            color: white;
+            text-decoration: none;
+            padding: 14px 16px;
+            font-size: 14px;
+            border-radius: 6px 6px 0 0;
+        }
+
+        nav a:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            margin-top: 0;
+            margin-bottom: 22px;
+            font-size: 28px;
+            color: #1f3b5b;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .toolbar-left {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 16px;
+            background: #2e86de;
+            color: white;
+            text-decoration: none;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background: #1f6fbf;
+        }
+
+        .btn-secondary {
+            background: #7f8c8d;
+        }
+
+        .btn-secondary:hover {
+            background: #687375;
+        }
+
+        .message {
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        .message-success {
+            background: #e8f7ee;
+            color: #1e7a46;
+            border: 1px solid #b7e4c7;
+        }
+
+        .message-error {
+            background: #fdeeee;
+            color: #b42318;
+            border: 1px solid #f5c2c7;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+
+        th {
+            background: #eef3f8;
+            font-weight: bold;
+            text-align: left;
+            padding: 12px 14px;
+            border: 1px solid #d9e1ea;
+        }
+
+        td {
+            padding: 12px 14px;
+            border: 1px solid #e1e7ee;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) td {
+            background: #fafbfd;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="date"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #c9d3df;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .required {
+            color: #c0392b;
+        }
+
+        .form-error {
+            margin-top: 6px;
+            color: #b42318;
+            font-size: 14px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .pagination span,
+        .pagination a {
+            display: inline-block;
+            padding: 8px 12px;
+            border: 1px solid #d0d7e2;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #2d4f73;
+            background: white;
+            font-size: 14px;
+        }
+
+        .pagination .active {
+            background: #2e86de;
+            color: white;
+            border-color: #2e86de;
+        }
+
+        .muted {
+            color: #667085;
+            font-size: 14px;
+        }
+
+        .readonly-field {
+            background: #f1f4f8 !important;
+        }
+
+        .section-note {
+            margin-bottom: 18px;
+            color: #4b5563;
+            font-size: 14px;
+        }
+
+        .actions a {
+            margin-right: 10px;
+            color: #2e86de;
+            text-decoration: none;
+        }
+
+        .actions a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        ИС учета поставщиков и поставок деталей
+    </header>
+
+    <nav>
+        <a href="/">Главная</a>
+        <a href="/suppliers/">Поставщики</a>
+        <a href="/parts/">Детали</a>
+        <a href="/supplier-parts/">Поставщик–деталь</a>
+        <a href="/prices/">История цен</a>
+        <a href="/purchases/">Поставки</a>
+        <a href="/login/">Вход</a>
+        <a href="/admin/">Администрирование</a>
+    </nav>
+
+    <main>
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</body>
+</html>

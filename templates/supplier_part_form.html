@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Добавление пары{% endblock %}
+
+{% block content %}
+    <h1>Добавление пары «Поставщик–деталь»</h1>
+
+    <form style="max-width: 560px;">
+        <div class="form-group">
+            <label for="supplier">Поставщик <span class="required">*</span></label>
+            <select id="supplier">
+                <option>ООО Ромашка</option>
+                <option>ЗАО Вектор</option>
+                <option>ИП Смирнов</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="part">Деталь <span class="required">*</span></label>
+            <select id="part">
+                <option>Подшипник</option>
+                <option>Втулка</option>
+                <option>Шестерня</option>
+            </select>
+            <div class="form-error">Такая пара поставщик–деталь уже существует.</div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Сохранить</button>
+            <a href="/supplier-parts/" class="btn btn-secondary">Назад к списку</a>
+        </div>
+    </form>
+{% endblock %}

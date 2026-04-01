@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Детали{% endblock %}
+
+{% block content %}
+    <h1>Детали</h1>
+
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <input type="text" placeholder="Поиск по артикулу или названию..." style="width: 320px;">
+        </div>
+        <a class="btn" href="/parts/create/">Добавить деталь</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Артикул</th>
+                <th>Название</th>
+                <th>Примечание</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for part in parts %}
+            <tr>
+                <td>{{ part.article }}</td>
+                <td>{{ part.name }}</td>
+                <td>{{ part.note }}</td>
+                <td class="actions">
+                    <a href="#">Просмотр</a>
+                    <a href="#">Редактировать</a>
+                    <a href="#">Удалить</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+<!--    <div class="pagination">-->
+<!--        <a href="#">Назад</a>-->
+<!--        <span class="active">1</span>-->
+<!--        <a href="#">2</a>-->
+<!--        <a href="#">Вперёд</a>-->
+<!--    </div>-->
+{% endblock %}

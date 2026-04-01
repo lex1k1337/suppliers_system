@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Поставщик–деталь{% endblock %}
+
+{% block content %}
+    <h1>Пары «Поставщик–деталь»</h1>
+
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <span class="muted">Список зарегистрированных пар поставщик–деталь.</span>
+        </div>
+        <a class="btn" href="/supplier-parts/create/">Добавить пару</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Поставщик</th>
+                <th>Деталь</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pair in supplier_parts %}
+            <tr>
+                <td>{{ pair.supplier }}</td>
+                <td>{{ pair.part }}</td>
+                <td class="actions">
+                    <a href="#">Редактировать</a>
+                    <a href="#">Удалить</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+<!--    <div class="pagination">-->
+<!--        <a href="#">Назад</a>-->
+<!--        <span class="active">1</span>-->
+<!--        <a href="#">Вперёд</a>-->
+<!--    </div>-->
+{% endblock %}
