@@ -1,0 +1,23 @@
+# Local env/secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django/local DB and runtime artifacts
+*.sqlite3
+db.sqlite3
+
+# IDE
+.idea/
+.vscode/

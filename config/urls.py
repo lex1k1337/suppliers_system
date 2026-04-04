@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from django.shortcuts import render
 
 
@@ -79,6 +79,7 @@ def purchase_create_view(request):
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path("api/", include("suppliers.urls")),
     path('', home_view, name='home'),
     path('login/', login_view, name='login'),
 
