@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Part, PriceHistory, Supplier, SupplierPart
+from .models import Part, PriceHistory, Purchase, Supplier, SupplierPart
 
 
 @admin.register(Supplier)
@@ -25,3 +25,11 @@ class SupplierPartAdmin(admin.ModelAdmin):
 class PriceHistoryAdmin(admin.ModelAdmin):
     list_display = ("id", "supplier_part", "date_start", "price")
     list_select_related = ("supplier_part",)
+
+
+@admin.register(Purchase)
+class PurchaseAdmin(admin.ModelAdmin):
+    list_display = ("id", "supplier_part", "purchase_date", "quantity", "price")
+    list_select_related = ("supplier_part", "supplier_part__supplier", "supplier_part__part")
+    list_filter = ("purchase_date",)
+    date_hierarchy = "purchase_date"

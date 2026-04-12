@@ -4,6 +4,7 @@
 - Part: деталь
 - SupplierPart: связь поставщик-деталь (кто какие детали поставляет)
 - PriceHistory: история цен по связи SupplierPart
+- Purchase: поставка деталей от поставщика
 
 Важные принципы:
 - ограничения уникальности дублируются на уровне БД;
@@ -135,3 +136,41 @@ class PriceHistory(models.Model):
 
     def __str__(self) -> str:
         return f"{self.supplier_part} ({self.date_start}): {self.price}"
+
+
+
+class Purchase(models.Model):
+    """
+    Поставка деталей от поставщика.
+    Хранит информацию о конкретной поставке с автоматически определенной ценой.
+    """
+
+    supplier_part = models.ForeignKey(
+        SupplierPart,
+        on_delete=models.CASCADE,
+        related_name="purchases",
+    )
+    purchase_date = models.DateField()
+    quantity = models.IntegerField()
+    # Цена автоматически определяется на основе истории цен на дату поставки
+    price = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        db_table = "purchase"
+        ordering = ["-purchase_date", "id"]
+        # Бизнес-правила:
+        # 1) Количество строго больше нуля
+        # 2) Цена строго больше нуля
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantity__gt=0),
+                name="ck_purchase_quantity_gt_0",
+            ),
+            models.CheckConstraint(
+                condition=Q(price__gt=0),
+                name="ck_purchase_price_gt_0",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Purchase #{self.id}: {self.supplier_part} on {self.purchase_date} (qty: {self.quantity}, price: {self.price})"

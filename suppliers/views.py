@@ -3,7 +3,8 @@ HTTP API для управления:
 1) поставщиками (Supplier),
 2) деталями (Part),
 3) связями поставщик-деталь (SupplierPart),
-4) историей цен (PriceHistory).
+4) историей цен (PriceHistory),
+5) поставками (Purchase).
 
 Стиль этого файла:
 - все ответы в JSON;
@@ -23,7 +24,7 @@ from django.db import IntegrityError
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
-from .models import Part, PriceHistory, Supplier, SupplierPart
+from .models import Part, PriceHistory, Purchase, Supplier, SupplierPart
 
 # Разрешенные поля для Supplier API (чтобы не принимать "лишние" поля в body).
 ALLOWED_FIELDS = {"name", "address", "phone"}
@@ -37,6 +38,8 @@ ARTICLE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\-]{0,63}$")
 SUPPLIER_PART_ALLOWED_FIELDS = {"supplier_id", "part_id"}
 # Разрешенные поля для создания записи цены.
 PRICE_ALLOWED_FIELDS = {"supplier_part_id", "date_start", "price"}
+# Разрешенные поля для создания поставки.
+PURCHASE_ALLOWED_FIELDS = {"supplier_part_id", "purchase_date", "quantity"}
 
 
 def _supplier_to_dict(supplier: Supplier) -> dict:
@@ -90,6 +93,25 @@ def _price_to_dict(price_record: PriceHistory) -> dict:
     }
 
 
+def _purchase_to_dict(purchase: Purchase) -> dict:
+    """
+    Сериализация Purchase.
+    Включаем информацию о поставщике и детали для удобства клиента.
+    """
+    return {
+        "id": purchase.id,
+        "supplier_part_id": purchase.supplier_part_id,
+        "supplier_id": purchase.supplier_part.supplier_id,
+        "supplier_name": purchase.supplier_part.supplier.name,
+        "part_id": purchase.supplier_part.part_id,
+        "part_article": purchase.supplier_part.part.article,
+        "part_name": purchase.supplier_part.part.name,
+        "purchase_date": purchase.purchase_date.isoformat(),
+        "quantity": purchase.quantity,
+        "price": str(purchase.price),
+    }
+
+
 def _error(message: str, status: int = 400) -> JsonResponse:
     """Единый формат ошибки API."""
     return JsonResponse({"error": message}, status=status)
@@ -140,6 +162,10 @@ def _integrity_error_response(exc: IntegrityError) -> JsonResponse:
         return _error("Price for this supplier-part pair and date already exists.")
     if "ck_price_history_price_gt_0" in message:
         return _error("Price must be greater than 0.")
+    if "ck_purchase_quantity_gt_0" in message:
+        return _error("Quantity must be greater than 0.")
+    if "ck_purchase_price_gt_0" in message:
+        return _error("Purchase price must be greater than 0.")
     return _error("Database constraint violation.")
 
 
@@ -254,6 +280,18 @@ def _get_price_or_404(price_id: int) -> tuple[PriceHistory | None, JsonResponse 
     if price_record is None:
         return None, _error(f"PriceHistory with id={price_id} was not found.", status=404)
     return price_record, None
+
+
+def _get_purchase_or_404(purchase_id: int) -> tuple[Purchase | None, JsonResponse | None]:
+    """Ищем запись поставки по id; при отсутствии возвращаем JSON 404."""
+    purchase = (
+        Purchase.objects.select_related("supplier_part", "supplier_part__supplier", "supplier_part__part")
+        .filter(id=purchase_id)
+        .first()
+    )
+    if purchase is None:
+        return None, _error(f"Purchase with id={purchase_id} was not found.", status=404)
+    return purchase, None
 
 
 def _check_name_uniqueness(name: str, exclude_supplier_id: int | None = None) -> JsonResponse | None:
@@ -466,6 +504,63 @@ def _validate_part_payload(
         return None, _error("Missing required fields: article, name")
 
     return cleaned, None
+
+
+def _get_actual_price_for_date(supplier_part_id: int, target_date: date) -> tuple[Decimal | None, JsonResponse | None]:
+    """
+    Определяет актуальную цену для пары supplier_part на указанную дату.
+    Возвращает последнюю цену, у которой date_start <= target_date.
+    Если подходящая цена не найдена, возвращает ошибку.
+    """
+    price_record = (
+        PriceHistory.objects.filter(
+            supplier_part_id=supplier_part_id,
+            date_start__lte=target_date,
+        )
+        .order_by("-date_start", "-id")
+        .first()
+    )
+    
+    if price_record is None:
+        return None, _error(
+            f"No price found for supplier_part_id={supplier_part_id} on or before {target_date.isoformat()}. "
+            "Please add a price history record before creating a purchase."
+        )
+    
+    return price_record.price, None
+
+
+def _validate_purchase_payload(payload: dict) -> tuple[dict | None, JsonResponse | None]:
+    """Валидация тела запроса для создания поставки."""
+    if payload is None:
+        return None, _error("Invalid JSON body. Expected a JSON object.")
+
+    unknown_fields = set(payload.keys()) - PURCHASE_ALLOWED_FIELDS
+    if unknown_fields:
+        unknown = ", ".join(sorted(unknown_fields))
+        return None, _error(f"Unknown fields: {unknown}")
+
+    missing = [field for field in ("supplier_part_id", "purchase_date", "quantity") if field not in payload]
+    if missing:
+        return None, _error(f"Missing required fields: {', '.join(missing)}")
+
+    supplier_part_id, supplier_part_id_error = _parse_positive_int(payload["supplier_part_id"], "supplier_part_id")
+    if supplier_part_id_error:
+        return None, supplier_part_id_error
+
+    purchase_date, date_error = _parse_iso_date(payload["purchase_date"], "purchase_date")
+    if date_error:
+        return None, date_error
+
+    quantity, quantity_error = _parse_positive_int(payload["quantity"], "quantity")
+    if quantity_error:
+        return None, quantity_error
+
+    return {
+        "supplier_part_id": supplier_part_id,
+        "purchase_date": purchase_date,
+        "quantity": quantity,
+    }, None
 
 
 @csrf_exempt
@@ -919,3 +1014,120 @@ def price_unique_date_view(request: HttpRequest):
             "is_unique": not exists,
         }
     )
+
+
+
+@csrf_exempt
+def purchases_collection_view(request: HttpRequest):
+    """
+    Purchase collection endpoint:
+    - POST: создать поставку с автоматическим определением цены
+    - GET: список поставок с optional-фильтрами:
+      supplier_part_id, supplier_id, part_id
+    """
+    if request.method == "POST":
+        payload = _read_json_body(request)
+        cleaned_payload, error = _validate_purchase_payload(payload)
+        if error:
+            return error
+
+        supplier_part, supplier_part_error = _get_supplier_part_or_404(cleaned_payload["supplier_part_id"])
+        if supplier_part_error:
+            return supplier_part_error
+
+        # Определяем актуальную цену на дату поставки
+        actual_price, price_error = _get_actual_price_for_date(
+            supplier_part.id,
+            cleaned_payload["purchase_date"]
+        )
+        if price_error:
+            return price_error
+
+        purchase = Purchase(
+            supplier_part_id=supplier_part.id,
+            purchase_date=cleaned_payload["purchase_date"],
+            quantity=cleaned_payload["quantity"],
+            price=actual_price,
+        )
+        try:
+            purchase.full_clean()
+        except ValidationError as exc:
+            return _validation_error_response(exc)
+        try:
+            purchase.save()
+        except IntegrityError as exc:
+            return _integrity_error_response(exc)
+
+        purchase = Purchase.objects.select_related(
+            "supplier_part",
+            "supplier_part__supplier",
+            "supplier_part__part",
+        ).get(id=purchase.id)
+        return JsonResponse(_purchase_to_dict(purchase), status=201)
+
+    if request.method == "GET":
+        queryset = Purchase.objects.select_related(
+            "supplier_part",
+            "supplier_part__supplier",
+            "supplier_part__part",
+        ).all()
+
+        supplier_part_id_raw = request.GET.get("supplier_part_id")
+        supplier_id_raw = request.GET.get("supplier_id")
+        part_id_raw = request.GET.get("part_id")
+
+        if supplier_part_id_raw is not None:
+            supplier_part_id, supplier_part_id_error = _parse_positive_int(supplier_part_id_raw, "supplier_part_id")
+            if supplier_part_id_error:
+                return supplier_part_id_error
+            queryset = queryset.filter(supplier_part_id=supplier_part_id)
+
+        if supplier_id_raw is not None:
+            supplier_id, supplier_id_error = _parse_positive_int(supplier_id_raw, "supplier_id")
+            if supplier_id_error:
+                return supplier_id_error
+            queryset = queryset.filter(supplier_part__supplier_id=supplier_id)
+
+        if part_id_raw is not None:
+            part_id, part_id_error = _parse_positive_int(part_id_raw, "part_id")
+            if part_id_error:
+                return part_id_error
+            queryset = queryset.filter(supplier_part__part_id=part_id)
+
+        data = [_purchase_to_dict(item) for item in queryset]
+        return JsonResponse(data, safe=False)
+
+    return _method_not_allowed(["GET", "POST"])
+
+
+def purchase_detail_view(request: HttpRequest, purchase_id: int):
+    """
+    Purchase detail endpoint:
+    - GET: получить поставку по id
+    """
+    if request.method != "GET":
+        return _method_not_allowed(["GET"])
+
+    purchase, error = _get_purchase_or_404(purchase_id)
+    if error:
+        return error
+
+    return JsonResponse(_purchase_to_dict(purchase))
+
+
+def purchases_by_supplier_part_view(request: HttpRequest, supplier_part_id: int):
+    """Список поставок для конкретной связи supplier_part."""
+    if request.method != "GET":
+        return _method_not_allowed(["GET"])
+
+    supplier_part, error = _get_supplier_part_or_404(supplier_part_id)
+    if error:
+        return error
+
+    purchases = (
+        Purchase.objects.select_related("supplier_part", "supplier_part__supplier", "supplier_part__part")
+        .filter(supplier_part_id=supplier_part.id)
+        .order_by("-purchase_date", "id")
+    )
+    data = [_purchase_to_dict(item) for item in purchases]
+    return JsonResponse(data, safe=False)

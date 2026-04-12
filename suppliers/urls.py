@@ -6,6 +6,7 @@
 - parts/*
 - supplier-parts/*
 - prices/*
+- purchases/*
 """
 
 from django.urls import path
@@ -33,4 +34,9 @@ urlpatterns = [
     path("prices/", views.prices_collection_view, name="price_collection"),
     path("prices/supplier-part/<int:supplier_part_id>/", views.prices_by_supplier_part_view, name="prices_by_supplier_part"),
     path("prices/unique-date/", views.price_unique_date_view, name="price_unique_date"),
+
+    # --- Purchase ---
+    path("purchases/", views.purchases_collection_view, name="purchase_collection"),
+    path("purchases/<int:purchase_id>/", views.purchase_detail_view, name="purchase_detail"),
+    path("purchases/supplier-part/<int:supplier_part_id>/", views.purchases_by_supplier_part_view, name="purchases_by_supplier_part"),
 ]

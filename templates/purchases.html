@@ -40,8 +40,8 @@
         <tbody>
             {% for purchase in purchases %}
             <tr>
-                <td>{{ purchase.supplier }}</td>
-                <td>{{ purchase.part }}</td>
+                <td>{{ purchase.supplier_part.supplier.name }}</td>
+                <td>{{ purchase.supplier_part.part.article }} - {{ purchase.supplier_part.part.name }}</td>
                 <td>{{ purchase.purchase_date }}</td>
                 <td>{{ purchase.quantity }}</td>
                 <td>{{ purchase.price }} ₽</td>

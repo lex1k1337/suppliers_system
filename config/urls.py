@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.urls import include, path
 from django.shortcuts import render
 
+from suppliers.models import Part, PriceHistory, Purchase, Supplier, SupplierPart
+
 
 def home_view(request):
     return render(request, 'home.html')
@@ -12,11 +14,8 @@ def login_view(request):
 
 
 def suppliers_view(request):
-    suppliers = [
-        {'name': 'ООО Ромашка', 'address': 'Москва, ул. Ленина, 10', 'phone': '+7 900 111-22-33'},
-        # {'name': 'ЗАО Вектор', 'address': 'Санкт-Петербург, Невский пр., 25', 'phone': '+7 900 222-33-44'},
-        # {'name': 'ИП Смирнов', 'address': 'Казань, ул. Баумана, 7', 'phone': '+7 900 333-44-55'},
-    ]
+    """Список поставщиков из БД."""
+    suppliers = Supplier.objects.all()
     return render(request, 'suppliers.html', {'suppliers': suppliers})
 
 
@@ -25,11 +24,8 @@ def supplier_create_view(request):
 
 
 def parts_view(request):
-    parts = [
-        {'article': 'A-100', 'name': 'Подшипник', 'note': 'Для редуктора'},
-        # {'article': 'B-205', 'name': 'Втулка', 'note': 'Стальная'},
-        # {'article': 'C-310', 'name': 'Шестерня', 'note': 'Повышенная износостойкость'},
-    ]
+    """Список деталей из БД."""
+    parts = Part.objects.all()
     return render(request, 'parts.html', {'parts': parts})
 
 
@@ -38,11 +34,8 @@ def part_create_view(request):
 
 
 def supplier_parts_view(request):
-    supplier_parts = [
-        {'supplier': 'ООО Ромашка', 'part': 'Подшипник'},
-        # {'supplier': 'ЗАО Вектор', 'part': 'Втулка'},
-        # {'supplier': 'ИП Смирнов', 'part': 'Шестерня'},
-    ]
+    """Список связей поставщик-деталь из БД."""
+    supplier_parts = SupplierPart.objects.select_related('supplier', 'part').all()
     return render(request, 'supplier_parts.html', {'supplier_parts': supplier_parts})
 
 
@@ -51,12 +44,12 @@ def supplier_part_create_view(request):
 
 
 def prices_view(request):
-    prices = [
-        {'supplier': 'ООО Ромашка', 'part': 'Подшипник', 'start_date': '01-01-2026', 'value': 1200},
-        # {'supplier': 'ООО Ромашка', 'part': 'Подшипник', 'start_date': '2025-05-01', 'value': 1350},
-        # {'supplier': 'ЗАО Вектор', 'part': 'Втулка', 'start_date': '2025-02-15', 'value': 780},
-        # {'supplier': 'ИП Смирнов', 'part': 'Шестерня', 'start_date': '2025-03-20', 'value': 2200},
-    ]
+    """Список истории цен из БД."""
+    prices = PriceHistory.objects.select_related(
+        'supplier_part',
+        'supplier_part__supplier',
+        'supplier_part__part'
+    ).all()
     return render(request, 'prices.html', {'prices': prices})
 
 
@@ -65,11 +58,12 @@ def price_create_view(request):
 
 
 def purchases_view(request):
-    purchases = [
-        {'supplier': 'ООО Ромашка', 'part': 'Подшипник', 'purchase_date': '2025-05-12', 'quantity': 50, 'price': 1350},
-        # {'supplier': 'ЗАО Вектор', 'part': 'Втулка', 'purchase_date': '2025-04-18', 'quantity': 120, 'price': 780},
-        # {'supplier': 'ИП Смирнов', 'part': 'Шестерня', 'purchase_date': '2025-06-03', 'quantity': 30, 'price': 2200},
-    ]
+    """Список поставок из БД."""
+    purchases = Purchase.objects.select_related(
+        'supplier_part',
+        'supplier_part__supplier',
+        'supplier_part__part'
+    ).all()
     return render(request, 'purchases.html', {'purchases': purchases})
 
 
