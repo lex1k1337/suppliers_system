@@ -255,14 +255,25 @@
     </header>
 
     <nav>
-        <a href="/">Главная</a>
-        <a href="/suppliers/">Поставщики</a>
-        <a href="/parts/">Детали</a>
-        <a href="/supplier-parts/">Поставщик–деталь</a>
-        <a href="/prices/">История цен</a>
-        <a href="/purchases/">Поставки</a>
-        <a href="/login/">Вход</a>
-        <a href="/admin/">Администрирование</a>
+        <a href="{% url 'home' %}">Главная</a>
+        {% if user.is_authenticated %}
+            <a href="{% url 'suppliers' %}">Поставщики</a>
+            <a href="{% url 'parts' %}">Детали</a>
+            <a href="{% url 'supplier_parts' %}">Поставщик–деталь</a>
+            <a href="{% url 'prices' %}">История цен</a>
+            <a href="{% url 'purchases' %}">Поставки</a>
+            {% if user.is_superuser %}
+                <a href="{% url 'admin:index' %}">Администрирование</a>
+            {% endif %}
+            <div style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
+                <span style="color: rgba(255,255,255,0.8); font-size: 13px;">
+                    👤 {{ user.username }}{% if user.is_superuser %} (Администратор){% elif user.is_staff %} (Сотрудник){% endif %}
+                </span>
+                <a href="{% url 'logout' %}" style="background: rgba(255,255,255,0.1); padding: 8px 14px; border-radius: 6px;">Выход</a>
+            </div>
+        {% else %}
+            <a href="{% url 'login' %}" style="margin-left: auto;">Вход</a>
+        {% endif %}
     </nav>
 
     <main>

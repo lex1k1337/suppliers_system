@@ -5,29 +5,43 @@
 {% block content %}
     <h1>Добавление пары «Поставщик–деталь»</h1>
 
-    <form style="max-width: 560px;">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message message-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="post" style="max-width: 560px;">
+        {% csrf_token %}
         <div class="form-group">
-            <label for="supplier">Поставщик <span class="required">*</span></label>
-            <select id="supplier">
-                <option>ООО Ромашка</option>
-                <option>ЗАО Вектор</option>
-                <option>ИП Смирнов</option>
+            <label for="supplier_id">Поставщик <span class="required">*</span></label>
+            <select id="supplier_id" name="supplier_id" required>
+                <option value="">-- Выберите поставщика --</option>
+                {% for supplier in suppliers %}
+                    <option value="{{ supplier.id }}" {% if form_data.supplier_id == supplier.id %}selected{% endif %}>
+                        {{ supplier.name }}
+                    </option>
+                {% endfor %}
             </select>
         </div>
 
         <div class="form-group">
-            <label for="part">Деталь <span class="required">*</span></label>
-            <select id="part">
-                <option>Подшипник</option>
-                <option>Втулка</option>
-                <option>Шестерня</option>
+            <label for="part_id">Деталь <span class="required">*</span></label>
+            <select id="part_id" name="part_id" required>
+                <option value="">-- Выберите деталь --</option>
+                {% for part in parts %}
+                    <option value="{{ part.id }}" {% if form_data.part_id == part.id %}selected{% endif %}>
+                        {{ part.article }} - {{ part.name }}
+                    </option>
+                {% endfor %}
             </select>
-            <div class="form-error">Такая пара поставщик–деталь уже существует.</div>
         </div>
 
         <div class="form-actions">
             <button type="submit" class="btn">Сохранить</button>
-            <a href="/supplier-parts/" class="btn btn-secondary">Назад к списку</a>
+            <a href="{% url 'supplier_parts' %}" class="btn btn-secondary">Назад к списку</a>
         </div>
     </form>
 {% endblock %}

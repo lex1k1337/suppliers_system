@@ -5,16 +5,28 @@
 {% block content %}
     <h1>Пары «Поставщик–деталь»</h1>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message message-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
     <div class="toolbar">
         <div class="toolbar-left">
             <span class="muted">Список зарегистрированных пар поставщик–деталь.</span>
         </div>
-        <a class="btn" href="/supplier-parts/create/">Добавить пару</a>
+        {% if user.is_staff or user.is_superuser %}
+            <a class="btn" href="{% url 'supplier_part_create' %}">Добавить пару</a>
+        {% endif %}
     </div>
 
+    {% if supplier_parts %}
     <table>
         <thead>
             <tr>
+                <th>ID</th>
                 <th>Поставщик</th>
                 <th>Деталь</th>
                 <th>Действия</th>
@@ -23,20 +35,37 @@
         <tbody>
             {% for pair in supplier_parts %}
             <tr>
-                <td>{{ pair.supplier }}</td>
-                <td>{{ pair.part }}</td>
+                <td>{{ pair.id }}</td>
+                <td>{{ pair.supplier.name }}</td>
+                <td>{{ pair.part.article }} - {{ pair.part.name }}</td>
                 <td class="actions">
-                    <a href="#">Редактировать</a>
-                    <a href="#">Удалить</a>
+                    {% if user.is_staff or user.is_superuser %}
+                        <a href="{% url 'supplier_part_delete' pair.id %}" style="color: #c0392b;">Удалить</a>
+                    {% else %}
+                        <span class="muted">—</span>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-
-<!--    <div class="pagination">-->
-<!--        <a href="#">Назад</a>-->
-<!--        <span class="active">1</span>-->
-<!--        <a href="#">Вперёд</a>-->
-<!--    </div>-->
+    
+    {% if supplier_parts.has_other_pages %}
+    <div class="pagination">
+        {% if supplier_parts.has_previous %}
+            <a href="?page=1">« Первая</a>
+            <a href="?page={{ supplier_parts.previous_page_number }}">‹ Назад</a>
+        {% endif %}
+        
+        <span class="active">Страница {{ supplier_parts.number }} из {{ supplier_parts.paginator.num_pages }}</span>
+        
+        {% if supplier_parts.has_next %}
+            <a href="?page={{ supplier_parts.next_page_number }}">Вперед ›</a>
+            <a href="?page={{ supplier_parts.paginator.num_pages }}">Последняя »</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="muted">Связи не найдены. <a href="{% url 'supplier_part_create' %}">Добавить первую связь</a></p>
+    {% endif %}
 {% endblock %}

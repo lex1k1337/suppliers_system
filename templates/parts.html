@@ -5,16 +5,34 @@
 {% block content %}
     <h1>Детали</h1>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message message-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
     <div class="toolbar">
         <div class="toolbar-left">
-            <input type="text" placeholder="Поиск по артикулу или названию..." style="width: 320px;">
+            <form method="get" style="display: flex; gap: 12px;">
+                <input type="text" name="search" placeholder="Поиск по артикулу или названию..." style="width: 320px;" value="{{ search_query }}">
+                <button type="submit" class="btn">Поиск</button>
+                {% if search_query %}
+                    <a href="{% url 'parts' %}" class="btn btn-secondary">Сбросить</a>
+                {% endif %}
+            </form>
         </div>
-        <a class="btn" href="/parts/create/">Добавить деталь</a>
+        {% if user.is_staff or user.is_superuser %}
+            <a class="btn" href="{% url 'part_create' %}">Добавить деталь</a>
+        {% endif %}
     </div>
 
+    {% if parts %}
     <table>
         <thead>
             <tr>
+                <th>ID</th>
                 <th>Артикул</th>
                 <th>Название</th>
                 <th>Примечание</th>
@@ -24,23 +42,39 @@
         <tbody>
             {% for part in parts %}
             <tr>
+                <td>{{ part.id }}</td>
                 <td>{{ part.article }}</td>
                 <td>{{ part.name }}</td>
-                <td>{{ part.note }}</td>
+                <td>{{ part.note|default:"-" }}</td>
                 <td class="actions">
-                    <a href="#">Просмотр</a>
-                    <a href="#">Редактировать</a>
-                    <a href="#">Удалить</a>
+                    {% if user.is_staff or user.is_superuser %}
+                        <a href="{% url 'part_edit' part.id %}">Редактировать</a>
+                        <a href="{% url 'part_delete' part.id %}" style="color: #c0392b;">Удалить</a>
+                    {% else %}
+                        <span class="muted">—</span>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-
-<!--    <div class="pagination">-->
-<!--        <a href="#">Назад</a>-->
-<!--        <span class="active">1</span>-->
-<!--        <a href="#">2</a>-->
-<!--        <a href="#">Вперёд</a>-->
-<!--    </div>-->
+    
+    {% if parts.has_other_pages %}
+    <div class="pagination">
+        {% if parts.has_previous %}
+            <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}">« Первая</a>
+            <a href="?page={{ parts.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">‹ Назад</a>
+        {% endif %}
+        
+        <span class="active">Страница {{ parts.number }} из {{ parts.paginator.num_pages }}</span>
+        
+        {% if parts.has_next %}
+            <a href="?page={{ parts.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">Вперед ›</a>
+            <a href="?page={{ parts.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}">Последняя »</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="muted">Детали не найдены. <a href="{% url 'part_create' %}">Добавить первую деталь</a></p>
+    {% endif %}
 {% endblock %}

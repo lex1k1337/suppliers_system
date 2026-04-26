@@ -5,16 +5,34 @@
 {% block content %}
     <h1>Поставщики</h1>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message message-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
     <div class="toolbar">
         <div class="toolbar-left">
-            <input type="text" placeholder="Поиск по названию..." style="width: 280px;">
+            <form method="get" style="display: flex; gap: 12px;">
+                <input type="text" name="search" placeholder="Поиск по названию..." style="width: 280px;" value="{{ search_query }}">
+                <button type="submit" class="btn">Поиск</button>
+                {% if search_query %}
+                    <a href="{% url 'suppliers' %}" class="btn btn-secondary">Сбросить</a>
+                {% endif %}
+            </form>
         </div>
-        <a class="btn" href="/suppliers/create/">Добавить поставщика</a>
+        {% if user.is_staff or user.is_superuser %}
+            <a class="btn" href="{% url 'supplier_create' %}">Добавить поставщика</a>
+        {% endif %}
     </div>
 
+    {% if suppliers %}
     <table>
         <thead>
             <tr>
+                <th>ID</th>
                 <th>Название</th>
                 <th>Адрес</th>
                 <th>Телефон</th>
@@ -24,23 +42,39 @@
         <tbody>
             {% for supplier in suppliers %}
             <tr>
+                <td>{{ supplier.id }}</td>
                 <td>{{ supplier.name }}</td>
                 <td>{{ supplier.address }}</td>
                 <td>{{ supplier.phone }}</td>
                 <td class="actions">
-                    <a href="#">Просмотр</a>
-                    <a href="#">Редактировать</a>
-                    <a href="#">Удалить</a>
+                    {% if user.is_staff or user.is_superuser %}
+                        <a href="{% url 'supplier_edit' supplier.id %}">Редактировать</a>
+                        <a href="{% url 'supplier_delete' supplier.id %}" style="color: #c0392b;">Удалить</a>
+                    {% else %}
+                        <span class="muted">—</span>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-
-<!--    <div class="pagination">-->
-<!--        <a href="#">Назад</a>-->
-<!--        <span class="active">1</span>-->
-<!--        <a href="#">2</a>-->
-<!--        <a href="#">Вперёд</a>-->
-<!--    </div>-->
+    
+    {% if suppliers.has_other_pages %}
+    <div class="pagination">
+        {% if suppliers.has_previous %}
+            <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}">« Первая</a>
+            <a href="?page={{ suppliers.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">‹ Назад</a>
+        {% endif %}
+        
+        <span class="active">Страница {{ suppliers.number }} из {{ suppliers.paginator.num_pages }}</span>
+        
+        {% if suppliers.has_next %}
+            <a href="?page={{ suppliers.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">Вперед ›</a>
+            <a href="?page={{ suppliers.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}">Последняя »</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="muted">Поставщики не найдены. <a href="{% url 'supplier_create' %}">Добавить первого поставщика</a></p>
+    {% endif %}
 {% endblock %}

@@ -5,59 +5,91 @@
 {% block content %}
     <h1>Поставки</h1>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message message-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
     <div class="toolbar">
         <div class="toolbar-left">
-            <select style="width: 220px;">
-                <option>Все поставщики</option>
-                <option>ООО Ромашка</option>
-                <option>ЗАО Вектор</option>
-                <option>ИП Смирнов</option>
-            </select>
+            <form method="get" style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <select name="supplier_id" style="width: 220px;">
+                    <option value="">Все поставщики</option>
+                    {% for supplier in all_suppliers %}
+                        <option value="{{ supplier.id }}" {% if filter_supplier_id == supplier.id|stringformat:"s" %}selected{% endif %}>
+                            {{ supplier.name }}
+                        </option>
+                    {% endfor %}
+                </select>
 
-            <select style="width: 220px;">
-                <option>Все детали</option>
-                <option>Подшипник</option>
-                <option>Втулка</option>
-                <option>Шестерня</option>
-            </select>
+                <select name="part_id" style="width: 220px;">
+                    <option value="">Все детали</option>
+                    {% for part in all_parts %}
+                        <option value="{{ part.id }}" {% if filter_part_id == part.id|stringformat:"s" %}selected{% endif %}>
+                            {{ part.article }} - {{ part.name }}
+                        </option>
+                    {% endfor %}
+                </select>
 
-            <input type="date" style="width: 180px;">
+                <input type="date" name="date_from" style="width: 180px;" value="{{ filter_date_from }}" placeholder="Дата от">
+                <input type="date" name="date_to" style="width: 180px;" value="{{ filter_date_to }}" placeholder="Дата до">
+
+                <button type="submit" class="btn">Применить</button>
+                {% if filter_supplier_id or filter_part_id or filter_date_from or filter_date_to %}
+                    <a href="{% url 'purchases' %}" class="btn btn-secondary">Сбросить</a>
+                {% endif %}
+            </form>
         </div>
-        <a class="btn" href="/purchases/create/">Добавить поставку</a>
+        {% if user.is_staff or user.is_superuser %}
+            <a class="btn" href="{% url 'purchase_create' %}">Добавить поставку</a>
+        {% endif %}
     </div>
 
+    {% if purchases %}
     <table>
         <thead>
             <tr>
+                <th>ID</th>
                 <th>Поставщик</th>
                 <th>Деталь</th>
                 <th>Дата поставки</th>
                 <th>Количество</th>
                 <th>Цена на дату поставки</th>
-                <th>Действия</th>
             </tr>
         </thead>
         <tbody>
             {% for purchase in purchases %}
             <tr>
+                <td>{{ purchase.id }}</td>
                 <td>{{ purchase.supplier_part.supplier.name }}</td>
                 <td>{{ purchase.supplier_part.part.article }} - {{ purchase.supplier_part.part.name }}</td>
                 <td>{{ purchase.purchase_date }}</td>
                 <td>{{ purchase.quantity }}</td>
                 <td>{{ purchase.price }} ₽</td>
-                <td class="actions">
-                    <a href="#">Просмотр</a>
-                    <a href="#">Редактировать</a>
-                </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-
-<!--    <div class="pagination">-->
-<!--        <a href="#">Назад</a>-->
-<!--        <span class="active">1</span>-->
-<!--        <a href="#">2</a>-->
-<!--        <a href="#">Вперёд</a>-->
-<!--    </div>-->
+    
+    {% if purchases.has_other_pages %}
+    <div class="pagination">
+        {% if purchases.has_previous %}
+            <a href="?page=1{% if filter_supplier_id %}&supplier_id={{ filter_supplier_id }}{% endif %}{% if filter_part_id %}&part_id={{ filter_part_id }}{% endif %}{% if filter_date_from %}&date_from={{ filter_date_from }}{% endif %}{% if filter_date_to %}&date_to={{ filter_date_to }}{% endif %}">« Первая</a>
+            <a href="?page={{ purchases.previous_page_number }}{% if filter_supplier_id %}&supplier_id={{ filter_supplier_id }}{% endif %}{% if filter_part_id %}&part_id={{ filter_part_id }}{% endif %}{% if filter_date_from %}&date_from={{ filter_date_from }}{% endif %}{% if filter_date_to %}&date_to={{ filter_date_to }}{% endif %}">‹ Назад</a>
+        {% endif %}
+        
+        <span class="active">Страница {{ purchases.number }} из {{ purchases.paginator.num_pages }}</span>
+        
+        {% if purchases.has_next %}
+            <a href="?page={{ purchases.next_page_number }}{% if filter_supplier_id %}&supplier_id={{ filter_supplier_id }}{% endif %}{% if filter_part_id %}&part_id={{ filter_part_id }}{% endif %}{% if filter_date_from %}&date_from={{ filter_date_from }}{% endif %}{% if filter_date_to %}&date_to={{ filter_date_to }}{% endif %}">Вперед ›</a>
+            <a href="?page={{ purchases.paginator.num_pages }}{% if filter_supplier_id %}&supplier_id={{ filter_supplier_id }}{% endif %}{% if filter_part_id %}&part_id={{ filter_part_id }}{% endif %}{% if filter_date_from %}&date_from={{ filter_date_from }}{% endif %}{% if filter_date_to %}&date_to={{ filter_date_to }}{% endif %}">Последняя »</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="muted">Поставки не найдены. {% if user.is_staff or user.is_superuser %}<a href="{% url 'purchase_create' %}">Добавить первую поставку</a>{% endif %}</p>
+    {% endif %}
 {% endblock %}

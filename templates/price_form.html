@@ -5,30 +5,41 @@
 {% block content %}
     <h1>Добавление записи истории цен</h1>
 
-    <form style="max-width: 560px;">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message message-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="post" style="max-width: 560px;">
+        {% csrf_token %}
         <div class="form-group">
-            <label for="pair">Пара поставщик–деталь <span class="required">*</span></label>
-            <select id="pair">
-                <option>ООО Ромашка — Подшипник</option>
-                <option>ЗАО Вектор — Втулка</option>
-                <option>ИП Смирнов — Шестерня</option>
+            <label for="supplier_part_id">Пара поставщик–деталь <span class="required">*</span></label>
+            <select id="supplier_part_id" name="supplier_part_id" required>
+                <option value="">-- Выберите пару --</option>
+                {% for sp in supplier_parts %}
+                    <option value="{{ sp.id }}" {% if form_data.supplier_part_id == sp.id %}selected{% endif %}>
+                        {{ sp.supplier.name }} → {{ sp.part.article }} ({{ sp.part.name }})
+                    </option>
+                {% endfor %}
             </select>
         </div>
 
         <div class="form-group">
-            <label for="start_date">Дата начала действия <span class="required">*</span></label>
-            <input id="start_date" type="date" value="2025-05-01">
+            <label for="date_start">Дата начала действия <span class="required">*</span></label>
+            <input id="date_start" name="date_start" type="date" value="{% if form_data %}{{ form_data.date_start }}{% endif %}" required>
         </div>
 
         <div class="form-group">
             <label for="price">Цена <span class="required">*</span></label>
-            <input id="price" type="number" value="1350">
-            <div class="form-error">Цена должна быть больше нуля.</div>
+            <input id="price" name="price" type="number" step="0.01" min="0.01" value="{% if form_data %}{{ form_data.price }}{% endif %}" required>
         </div>
 
         <div class="form-actions">
             <button type="submit" class="btn">Сохранить</button>
-            <a href="/prices/" class="btn btn-secondary">Назад к списку</a>
+            <a href="{% url 'prices' %}" class="btn btn-secondary">Назад к списку</a>
         </div>
     </form>
 {% endblock %}

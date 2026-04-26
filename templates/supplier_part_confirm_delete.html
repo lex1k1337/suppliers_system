@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Удаление связи{% endblock %}
+
+{% block content %}
+    <h1>Удаление связи поставщик-деталь</h1>
+
+    <p>Вы уверены, что хотите удалить связь <strong>{{ supplier_part.supplier.name }} → {{ supplier_part.part.article }}</strong>?</p>
+    <p class="muted">Это действие нельзя отменить. Все связанные цены и поставки также будут удалены.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button type="submit" class="btn" style="background: #c0392b;">Удалить</button>
+            <a href="{% url 'supplier_parts' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+{% endblock %}
