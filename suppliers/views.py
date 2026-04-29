@@ -227,11 +227,13 @@ def _validate_supplier_payload(payload: dict, partial: bool) -> tuple[dict | Non
         if not value:
             return None, _error(f"Field '{field_name}' cannot be empty.")
         if len(value) > max_len:
-            return None, _error(f"Field '{field_name}' is too long. Max length is {max_len}.")
+            if field_name == "phone":
+                return None, _error(f"Телефон слишком длинный. Максимальная длина: {max_len} символов.")
+            return None, _error(f"Поле '{field_name}' слишком длинное. Максимальная длина: {max_len} символов.")
 
         if field_name == "phone" and not PHONE_RE.fullmatch(value):
             return None, _error(
-                "Field 'phone' has invalid format. Allowed: digits, spaces, +, -, parentheses."
+                "Неверный формат телефона. Разрешены только цифры, пробелы, +, -, скобки (от 5 до 12 символов)."
             )
 
         cleaned[field_name] = value
@@ -370,16 +372,21 @@ def _supplier_part_pair_exists(supplier_id: int, part_id: int, exclude_id: int |
 
 
 def _parse_iso_date(value, field_name: str) -> tuple[date | None, JsonResponse | None]:
-    """Проверка даты в формате YYYY-MM-DD."""
+    """Проверка даты в формате YYYY-MM-DD с валидацией года."""
     if not isinstance(value, str):
-        return None, _error(f"Field '{field_name}' must be a string in YYYY-MM-DD format.")
+        return None, _error(f"Поле '{field_name}' должно быть строкой в формате YYYY-MM-DD.")
     raw = value.strip()
     if not raw:
-        return None, _error(f"Field '{field_name}' cannot be empty.")
+        return None, _error(f"Поле '{field_name}' не может быть пустым.")
     try:
         parsed = date.fromisoformat(raw)
     except ValueError:
-        return None, _error(f"Field '{field_name}' must be a valid date in YYYY-MM-DD format.")
+        return None, _error(f"Поле '{field_name}' должно быть корректной датой в формате YYYY-MM-DD.")
+    
+    # Валидация года (от 1900 до 2100)
+    if parsed.year < 1900 or parsed.year > 2100:
+        return None, _error(f"Год в поле '{field_name}' должен быть в диапазоне от 1900 до 2100.")
+    
     return parsed, None
 
 
@@ -982,7 +989,7 @@ def prices_by_supplier_part_view(request: HttpRequest, supplier_part_id: int):
     prices = (
         PriceHistory.objects.select_related("supplier_part", "supplier_part__supplier", "supplier_part__part")
         .filter(supplier_part_id=supplier_part.id)
-        .order_by("date_start", "id")
+        .order_by("-date_start", "-id")
     )
     data = [_price_to_dict(item) for item in prices]
     return JsonResponse(data, safe=False)

@@ -75,6 +75,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">Поставщики не найдены. <a href="{% url 'supplier_create' %}">Добавить первого поставщика</a></p>
+    <p class="muted">Поставщики не найдены. {% if user.is_staff or user.is_superuser %}<a href="{% url 'supplier_create' %}">Добавить поставщика</a>{% endif %}</p>
     {% endif %}
 {% endblock %}

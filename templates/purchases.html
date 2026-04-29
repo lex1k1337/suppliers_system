@@ -57,7 +57,7 @@
                 <th>Деталь</th>
                 <th>Дата поставки</th>
                 <th>Количество</th>
-                <th>Цена на дату поставки</th>
+                <th>Цена на дату заказа</th>
             </tr>
         </thead>
         <tbody>
@@ -90,6 +90,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">Поставки не найдены. {% if user.is_staff or user.is_superuser %}<a href="{% url 'purchase_create' %}">Добавить первую поставку</a>{% endif %}</p>
+    <p class="muted">Поставки не найдены. {% if user.is_staff or user.is_superuser %}<a href="{% url 'purchase_create' %}">Добавить поставку</a>{% endif %}</p>
     {% endif %}
 {% endblock %}

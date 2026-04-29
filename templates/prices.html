@@ -85,6 +85,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">История цен пуста. {% if user.is_staff or user.is_superuser %}<a href="{% url 'price_create' %}">Добавить первую цену</a>{% endif %}</p>
+    <p class="muted">История цен пуста. {% if user.is_staff or user.is_superuser %}<a href="{% url 'price_create' %}">Добавить цену</a>{% endif %}</p>
     {% endif %}
 {% endblock %}

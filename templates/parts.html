@@ -45,7 +45,7 @@
                 <td>{{ part.id }}</td>
                 <td>{{ part.article }}</td>
                 <td>{{ part.name }}</td>
-                <td>{{ part.note|default:"-" }}</td>
+                <td class="text-truncate" title="{{ part.note }}">{{ part.note|default:"-" }}</td>
                 <td class="actions">
                     {% if user.is_staff or user.is_superuser %}
                         <a href="{% url 'part_edit' part.id %}">Редактировать</a>
@@ -75,6 +75,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">Детали не найдены. <a href="{% url 'part_create' %}">Добавить первую деталь</a></p>
+    <p class="muted">Детали не найдены. <a href="{% url 'part_create' %}">Добавить деталь</a></p>
     {% endif %}
 {% endblock %}
