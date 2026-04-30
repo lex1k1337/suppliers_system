@@ -229,8 +229,11 @@ def _validate_supplier_payload(payload: dict, partial: bool) -> tuple[dict | Non
         if len(value) > max_len:
             if field_name == "phone":
                 return None, _error(f"Телефон слишком длинный. Максимальная длина: {max_len} символов.")
-            return None, _error(f"Поле '{field_name}' слишком длинное. Максимальная длина: {max_len} символов.")
-
+            elif field_name == "name":
+                return None, _error(f"Название слишком длинное. Максимальная длина: {max_len} символов.")
+            elif field_name == "address":
+                return None, _error(f"Адрес слишком длинный. Максимальная длина: {max_len} символов.")
+            
         if field_name == "phone" and not PHONE_RE.fullmatch(value):
             return None, _error(
                 "Неверный формат телефона. Разрешены только цифры, пробелы, +, -, скобки (от 5 до 12 символов)."
