@@ -18,10 +18,10 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 
 
-# Базовый валидатор формата телефона.
+# Базовый валидатор формата телефона - только цифры, +, -, (), пробелы
 phone_validator = RegexValidator(
     regex=r"^\+?[0-9()\-\s]{5,12}$",
-    message="Phone must contain only digits, spaces, +, -, parentheses and be 5-12 chars long.",
+    message="Телефон должен содержать только цифры, пробелы, +, -, скобки (от 5 до 12 символов).",
 )
 
 
@@ -120,7 +120,7 @@ class PriceHistory(models.Model):
 
     class Meta:
         db_table = "price_history"
-        ordering = ["id"]
+        ordering = ["-date_start", "-id"]
         verbose_name = "Price history"
         verbose_name_plural = "Price histories"
         # 1) Уникальность даты внутри пары supplier_part.

@@ -43,7 +43,7 @@
             <tr>
                 <td>{{ part.article }}</td>
                 <td>{{ part.name }}</td>
-                <td>{{ part.note|default:"-" }}</td>
+                <td class="text-truncate" title="{{ part.note }}">{{ part.note|default:"-" }}</td>
                 <td class="actions">
                     {% if perms.suppliers.change_part or perms.suppliers.delete_part %}
                         {% if perms.suppliers.change_part %}
