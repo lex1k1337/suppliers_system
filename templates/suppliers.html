@@ -23,7 +23,7 @@
                 {% endif %}
             </form>
         </div>
-        {% if user.is_staff or user.is_superuser %}
+        {% if perms.suppliers.add_supplier %}
             <a class="btn" href="{% url 'supplier_create' %}">Добавить поставщика</a>
         {% endif %}
     </div>
@@ -32,7 +32,6 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
                 <th>Название</th>
                 <th>Адрес</th>
                 <th>Телефон</th>
@@ -42,14 +41,17 @@
         <tbody>
             {% for supplier in suppliers %}
             <tr>
-                <td>{{ supplier.id }}</td>
                 <td>{{ supplier.name }}</td>
                 <td>{{ supplier.address }}</td>
                 <td>{{ supplier.phone }}</td>
                 <td class="actions">
-                    {% if user.is_staff or user.is_superuser %}
+                    {% if perms.suppliers.change_supplier or perms.suppliers.delete_supplier %}
+                        {% if perms.suppliers.change_supplier %}
                         <a href="{% url 'supplier_edit' supplier.id %}">Редактировать</a>
+                        {% endif %}
+                        {% if perms.suppliers.delete_supplier %}
                         <a href="{% url 'supplier_delete' supplier.id %}" style="color: #c0392b;">Удалить</a>
+                        {% endif %}
                     {% else %}
                         <span class="muted">—</span>
                     {% endif %}
@@ -75,6 +77,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">Поставщики не найдены. <a href="{% url 'supplier_create' %}">Добавить первого поставщика</a></p>
+    <p class="muted">Поставщики не найдены.{% if perms.suppliers.add_supplier %} <a href="{% url 'supplier_create' %}">Добавить первого поставщика</a>{% endif %}</p>
     {% endif %}
 {% endblock %}

@@ -43,7 +43,7 @@
                 {% endif %}
             </form>
         </div>
-        {% if user.is_staff or user.is_superuser %}
+        {% if perms.suppliers.add_purchase %}
             <a class="btn" href="{% url 'purchase_create' %}">Добавить поставку</a>
         {% endif %}
     </div>
@@ -52,7 +52,6 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
                 <th>Поставщик</th>
                 <th>Деталь</th>
                 <th>Дата поставки</th>
@@ -63,7 +62,6 @@
         <tbody>
             {% for purchase in purchases %}
             <tr>
-                <td>{{ purchase.id }}</td>
                 <td>{{ purchase.supplier_part.supplier.name }}</td>
                 <td>{{ purchase.supplier_part.part.article }} - {{ purchase.supplier_part.part.name }}</td>
                 <td>{{ purchase.purchase_date }}</td>
@@ -90,6 +88,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">Поставки не найдены. {% if user.is_staff or user.is_superuser %}<a href="{% url 'purchase_create' %}">Добавить первую поставку</a>{% endif %}</p>
+    <p class="muted">Поставки не найдены. {% if perms.suppliers.add_purchase %}<a href="{% url 'purchase_create' %}">Добавить первую поставку</a>{% endif %}</p>
     {% endif %}
 {% endblock %}

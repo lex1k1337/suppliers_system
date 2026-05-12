@@ -25,6 +25,7 @@ from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 from .models import Part, PriceHistory, Purchase, Supplier, SupplierPart
+from .permissions import api_permission_required
 
 # Разрешенные поля для Supplier API (чтобы не принимать "лишние" поля в body).
 ALLOWED_FIELDS = {"name", "address", "phone"}
@@ -564,6 +565,7 @@ def _validate_purchase_payload(payload: dict) -> tuple[dict | None, JsonResponse
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_supplier", POST="suppliers.add_supplier")
 def suppliers_collection_view(request: HttpRequest):
     """
     Supplier collection endpoint:
@@ -603,6 +605,12 @@ def suppliers_collection_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(
+    GET="suppliers.view_supplier",
+    PUT="suppliers.change_supplier",
+    PATCH="suppliers.change_supplier",
+    DELETE="suppliers.delete_supplier",
+)
 def supplier_detail_view(request: HttpRequest, supplier_id: int):
     """
     Supplier detail endpoint:
@@ -652,6 +660,7 @@ def supplier_detail_view(request: HttpRequest, supplier_id: int):
     return _method_not_allowed(["GET", "PUT", "PATCH", "DELETE"])
 
 
+@api_permission_required(GET="suppliers.view_supplier")
 def supplier_search_view(request: HttpRequest):
     """Поиск поставщиков по частичному совпадению имени."""
     if request.method != "GET":
@@ -673,6 +682,7 @@ def supplier_search_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_part", POST="suppliers.add_part")
 def parts_collection_view(request: HttpRequest):
     """
     Part collection endpoint:
@@ -713,6 +723,12 @@ def parts_collection_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(
+    GET="suppliers.view_part",
+    PUT="suppliers.change_part",
+    PATCH="suppliers.change_part",
+    DELETE="suppliers.delete_part",
+)
 def part_detail_view(request: HttpRequest, part_id: int):
     """
     Part detail endpoint:
@@ -763,6 +779,7 @@ def part_detail_view(request: HttpRequest, part_id: int):
     return _method_not_allowed(["GET", "PUT", "PATCH", "DELETE"])
 
 
+@api_permission_required(GET="suppliers.view_part")
 def part_search_view(request: HttpRequest):
     """Поиск деталей по артикулу и/или названию."""
     if request.method != "GET":
@@ -798,6 +815,7 @@ def part_search_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_supplierpart", POST="suppliers.add_supplierpart")
 def supplier_parts_collection_view(request: HttpRequest):
     """
     SupplierPart collection endpoint:
@@ -845,6 +863,7 @@ def supplier_parts_collection_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_supplierpart", DELETE="suppliers.delete_supplierpart")
 def supplier_part_detail_view(request: HttpRequest, supplier_part_id: int):
     """
     SupplierPart detail endpoint:
@@ -865,6 +884,7 @@ def supplier_part_detail_view(request: HttpRequest, supplier_part_id: int):
     return _method_not_allowed(["GET", "DELETE"])
 
 
+@api_permission_required(GET="suppliers.view_supplierpart")
 def supplier_part_exists_view(request: HttpRequest):
     """Проверка существования пары supplier_id + part_id."""
     if request.method != "GET":
@@ -894,6 +914,7 @@ def supplier_part_exists_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_pricehistory", POST="suppliers.add_pricehistory")
 def prices_collection_view(request: HttpRequest):
     """
     PriceHistory collection endpoint:
@@ -970,6 +991,7 @@ def prices_collection_view(request: HttpRequest):
     return _method_not_allowed(["GET", "POST"])
 
 
+@api_permission_required(GET="suppliers.view_pricehistory")
 def prices_by_supplier_part_view(request: HttpRequest, supplier_part_id: int):
     """Список цен для конкретной связи supplier_part."""
     if request.method != "GET":
@@ -988,6 +1010,7 @@ def prices_by_supplier_part_view(request: HttpRequest, supplier_part_id: int):
     return JsonResponse(data, safe=False)
 
 
+@api_permission_required(GET="suppliers.view_pricehistory")
 def price_unique_date_view(request: HttpRequest):
     """Проверка уникальности даты для пары supplier_part_id + date_start."""
     if request.method != "GET":
@@ -1015,9 +1038,8 @@ def price_unique_date_view(request: HttpRequest):
         }
     )
 
-
-
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_purchase", POST="suppliers.add_purchase")
 def purchases_collection_view(request: HttpRequest):
     """
     Purchase collection endpoint:
@@ -1100,6 +1122,7 @@ def purchases_collection_view(request: HttpRequest):
     return _method_not_allowed(["GET", "POST"])
 
 
+@api_permission_required(GET="suppliers.view_purchase")
 def purchase_detail_view(request: HttpRequest, purchase_id: int):
     """
     Purchase detail endpoint:
@@ -1115,6 +1138,7 @@ def purchase_detail_view(request: HttpRequest, purchase_id: int):
     return JsonResponse(_purchase_to_dict(purchase))
 
 
+@api_permission_required(GET="suppliers.view_purchase")
 def purchases_by_supplier_part_view(request: HttpRequest, supplier_part_id: int):
     """Список поставок для конкретной связи supplier_part."""
     if request.method != "GET":

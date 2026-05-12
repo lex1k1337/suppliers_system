@@ -262,12 +262,12 @@
             <a href="{% url 'supplier_parts' %}">Поставщик–деталь</a>
             <a href="{% url 'prices' %}">История цен</a>
             <a href="{% url 'purchases' %}">Поставки</a>
-            {% if user.is_superuser %}
+            {% if user.is_staff %}
                 <a href="{% url 'admin:index' %}">Администрирование</a>
             {% endif %}
             <div style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
                 <span style="color: rgba(255,255,255,0.8); font-size: 13px;">
-                    👤 {{ user.username }}{% if user.is_superuser %} (Администратор){% elif user.is_staff %} (Сотрудник){% endif %}
+                    {{ user.username }}{% if user.is_staff %} (Администратор){% endif %}
                 </span>
                 <a href="{% url 'logout' %}" style="background: rgba(255,255,255,0.1); padding: 8px 14px; border-radius: 6px;">Выход</a>
             </div>

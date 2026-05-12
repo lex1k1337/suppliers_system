@@ -1,12 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 
 from suppliers.models import Part, PriceHistory, Purchase, Supplier, SupplierPart
+from suppliers.permissions import web_permission_required
 from suppliers.views import (
     _check_article_uniqueness,
     _check_name_uniqueness,
@@ -21,6 +22,7 @@ from suppliers.views import (
 )
 
 
+@login_required
 def home_view(request):
     """Главная страница."""
     return render(request, 'home.html')
@@ -62,16 +64,11 @@ def logout_view(request):
     return redirect('login')
 
 
-def is_staff_or_superuser(user):
-    """Проверка, является ли пользователь сотрудником или суперпользователем."""
-    return user.is_staff or user.is_superuser
-
-
 # ============================================================================
 # ПОСТАВЩИКИ (Supplier)
 # ============================================================================
 
-@login_required
+@web_permission_required("suppliers.view_supplier")
 def suppliers_view(request):
     """Список поставщиков из БД с поиском и пагинацией."""
     search_query = request.GET.get('search', '').strip()
@@ -96,8 +93,7 @@ def suppliers_view(request):
     })
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.add_supplier")
 def supplier_create_view(request):
     """Создание нового поставщика."""
     if request.method == 'POST':
@@ -143,8 +139,7 @@ def supplier_create_view(request):
     return render(request, 'supplier_form.html')
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.change_supplier")
 def supplier_edit_view(request, supplier_id):
     """Редактирование поставщика."""
     supplier = get_object_or_404(Supplier, id=supplier_id)
@@ -189,8 +184,7 @@ def supplier_edit_view(request, supplier_id):
     return render(request, 'supplier_form.html', {'supplier': supplier})
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.delete_supplier")
 def supplier_delete_view(request, supplier_id):
     """Удаление поставщика."""
     supplier = get_object_or_404(Supplier, id=supplier_id)
@@ -211,7 +205,7 @@ def supplier_delete_view(request, supplier_id):
 # ДЕТАЛИ (Part)
 # ============================================================================
 
-@login_required
+@web_permission_required("suppliers.view_part")
 def parts_view(request):
     """Список деталей из БД с поиском и пагинацией."""
     search_query = request.GET.get('search', '').strip()
@@ -238,8 +232,7 @@ def parts_view(request):
     })
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.add_part")
 def part_create_view(request):
     """Создание новой детали."""
     if request.method == 'POST':
@@ -282,8 +275,7 @@ def part_create_view(request):
     return render(request, 'part_form.html')
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.change_part")
 def part_edit_view(request, part_id):
     """Редактирование детали."""
     part = get_object_or_404(Part, id=part_id)
@@ -327,8 +319,7 @@ def part_edit_view(request, part_id):
     return render(request, 'part_form.html', {'part': part})
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.delete_part")
 def part_delete_view(request, part_id):
     """Удаление детали."""
     part = get_object_or_404(Part, id=part_id)
@@ -349,7 +340,7 @@ def part_delete_view(request, part_id):
 # СВЯЗИ ПОСТАВЩИК-ДЕТАЛЬ (SupplierPart)
 # ============================================================================
 
-@login_required
+@web_permission_required("suppliers.view_supplierpart")
 def supplier_parts_view(request):
     """Список связей поставщик-деталь из БД с пагинацией."""
     page_number = request.GET.get('page', 1)
@@ -368,8 +359,7 @@ def supplier_parts_view(request):
     return render(request, 'supplier_parts.html', {'supplier_parts': supplier_parts_page})
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.add_supplierpart")
 def supplier_part_create_view(request):
     """Создание новой связи поставщик-деталь."""
     suppliers = Supplier.objects.all()
@@ -454,8 +444,7 @@ def supplier_part_create_view(request):
     })
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.delete_supplierpart")
 def supplier_part_delete_view(request, supplier_part_id):
     """Удаление связи поставщик-деталь."""
     supplier_part = get_object_or_404(SupplierPart.objects.select_related('supplier', 'part'), id=supplier_part_id)
@@ -476,7 +465,7 @@ def supplier_part_delete_view(request, supplier_part_id):
 # ИСТОРИЯ ЦЕН (PriceHistory)
 # ============================================================================
 
-@login_required
+@web_permission_required("suppliers.view_pricehistory")
 def prices_view(request):
     """Список истории цен из БД с фильтрами и пагинацией."""
     filter_supplier_id = request.GET.get('supplier_id', '').strip()
@@ -517,8 +506,7 @@ def prices_view(request):
     })
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.add_pricehistory")
 def price_create_view(request):
     """Создание новой записи цены."""
     supplier_parts = SupplierPart.objects.select_related('supplier', 'part').all()
@@ -591,7 +579,7 @@ def price_create_view(request):
 # ПОСТАВКИ (Purchase)
 # ============================================================================
 
-@login_required
+@web_permission_required("suppliers.view_purchase")
 def purchases_view(request):
     """Список поставок из БД с фильтрами и пагинацией."""
     filter_supplier_id = request.GET.get('supplier_id', '').strip()
@@ -640,8 +628,7 @@ def purchases_view(request):
     })
 
 
-@login_required
-@user_passes_test(is_staff_or_superuser, login_url='home')
+@web_permission_required("suppliers.add_purchase")
 def purchase_create_view(request):
     """Создание новой поставки."""
     supplier_parts = SupplierPart.objects.select_related('supplier', 'part').all()
