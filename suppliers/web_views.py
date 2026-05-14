@@ -1,3 +1,5 @@
+import json
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -20,6 +22,23 @@ from suppliers.views import (
     _validate_supplier_part_payload,
     _validate_supplier_payload,
 )
+
+
+def _extract_error_message(error_response):
+    """
+    Извлекает читаемое сообщение об ошибке из JsonResponse.
+    Парсит JSON и возвращает текст ошибки без Unicode-экранирования.
+    """
+    try:
+        if hasattr(error_response, 'content'):
+            content = error_response.content.decode('utf-8')
+            error_data = json.loads(content)
+            if isinstance(error_data, dict) and 'error' in error_data:
+                return error_data['error']
+            return content
+        return str(error_response)
+    except (json.JSONDecodeError, AttributeError, UnicodeDecodeError):
+        return str(error_response)
 
 
 @login_required
@@ -107,7 +126,7 @@ def supplier_create_view(request):
         # Используем существующую валидацию из API
         cleaned_payload, error = _validate_supplier_payload(payload, partial=False)
         if error:
-            error_message = error.content.decode('utf-8') if hasattr(error, 'content') else str(error)
+            error_message = _extract_error_message(error)
             messages.error(request, f'Ошибка валидации: {error_message}')
             return render(request, 'supplier_form.html', {'form_data': payload})
         
@@ -153,7 +172,7 @@ def supplier_edit_view(request, supplier_id):
         
         cleaned_payload, error = _validate_supplier_payload(payload, partial=False)
         if error:
-            error_message = error.content.decode('utf-8') if hasattr(error, 'content') else str(error)
+            error_message = _extract_error_message(error)
             messages.error(request, f'Ошибка валидации: {error_message}')
             return render(request, 'supplier_form.html', {'form_data': payload, 'supplier': supplier})
         
@@ -244,7 +263,7 @@ def part_create_view(request):
         
         cleaned_payload, error = _validate_part_payload(payload, partial=False)
         if error:
-            error_message = error.content.decode('utf-8') if hasattr(error, 'content') else str(error)
+            error_message = _extract_error_message(error)
             messages.error(request, f'Ошибка валидации: {error_message}')
             return render(request, 'part_form.html', {'form_data': payload})
         
@@ -289,7 +308,7 @@ def part_edit_view(request, part_id):
         
         cleaned_payload, error = _validate_part_payload(payload, partial=False)
         if error:
-            error_message = error.content.decode('utf-8') if hasattr(error, 'content') else str(error)
+            error_message = _extract_error_message(error)
             messages.error(request, f'Ошибка валидации: {error_message}')
             return render(request, 'part_form.html', {'form_data': payload, 'part': part})
         
@@ -376,7 +395,7 @@ def supplier_part_create_view(request):
         
         cleaned_payload, error = _validate_supplier_part_payload(payload)
         if error:
-            error_message = error.content.decode('utf-8') if hasattr(error, 'content') else str(error)
+            error_message = _extract_error_message(error)
             messages.error(request, f'Ошибка валидации: {error_message}')
             return render(request, 'supplier_part_form.html', {
                 'suppliers': suppliers,
@@ -524,7 +543,7 @@ def price_create_view(request):
         
         cleaned_payload, error = _validate_price_payload(payload)
         if error:
-            error_message = error.content.decode('utf-8') if hasattr(error, 'content') else str(error)
+            error_message = _extract_error_message(error)
             messages.error(request, f'Ошибка валидации: {error_message}')
             return render(request, 'price_form.html', {
                 'supplier_parts': supplier_parts,
@@ -646,7 +665,7 @@ def purchase_create_view(request):
         
         cleaned_payload, error = _validate_purchase_payload(payload)
         if error:
-            error_message = error.content.decode('utf-8') if hasattr(error, 'content') else str(error)
+            error_message = _extract_error_message(error)
             messages.error(request, f'Ошибка валидации: {error_message}')
             return render(request, 'purchase_form.html', {
                 'supplier_parts': supplier_parts,
@@ -668,7 +687,7 @@ def purchase_create_view(request):
             cleaned_payload['purchase_date']
         )
         if price_error:
-            error_message = price_error.content.decode('utf-8') if hasattr(price_error, 'content') else str(price_error)
+            error_message = _extract_error_message(price_error)
             messages.error(request, f'Ошибка определения цены: {error_message}')
             return render(request, 'purchase_form.html', {
                 'supplier_parts': supplier_parts,
