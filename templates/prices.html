@@ -40,7 +40,7 @@
                 {% endif %}
             </form>
         </div>
-        {% if user.is_staff or user.is_superuser %}
+        {% if perms.suppliers.add_pricehistory %}
             <a class="btn" href="{% url 'price_create' %}">Добавить цену</a>
         {% endif %}
     </div>
@@ -49,7 +49,6 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
                 <th>Поставщик</th>
                 <th>Деталь</th>
                 <th>Дата начала</th>
@@ -59,7 +58,6 @@
         <tbody>
             {% for price in prices %}
             <tr>
-                <td>{{ price.id }}</td>
                 <td>{{ price.supplier_part.supplier.name }}</td>
                 <td>{{ price.supplier_part.part.article }} - {{ price.supplier_part.part.name }}</td>
                 <td>{{ price.date_start }}</td>
@@ -85,6 +83,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">История цен пуста. {% if user.is_staff or user.is_superuser %}<a href="{% url 'price_create' %}">Добавить цену</a>{% endif %}</p>
+    <p class="muted">История цен пуста. {% if perms.suppliers.add_pricehistory %}<a href="{% url 'price_create' %}">Добавить первую цену</a>{% endif %}</p>
     {% endif %}
 {% endblock %}

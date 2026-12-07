@@ -23,7 +23,7 @@
                 {% endif %}
             </form>
         </div>
-        {% if user.is_staff or user.is_superuser %}
+        {% if perms.suppliers.add_part %}
             <a class="btn" href="{% url 'part_create' %}">Добавить деталь</a>
         {% endif %}
     </div>
@@ -32,7 +32,6 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
                 <th>Артикул</th>
                 <th>Название</th>
                 <th>Примечание</th>
@@ -42,14 +41,17 @@
         <tbody>
             {% for part in parts %}
             <tr>
-                <td>{{ part.id }}</td>
                 <td>{{ part.article }}</td>
                 <td>{{ part.name }}</td>
                 <td class="text-truncate" title="{{ part.note }}">{{ part.note|default:"-" }}</td>
                 <td class="actions">
-                    {% if user.is_staff or user.is_superuser %}
+                    {% if perms.suppliers.change_part or perms.suppliers.delete_part %}
+                        {% if perms.suppliers.change_part %}
                         <a href="{% url 'part_edit' part.id %}">Редактировать</a>
+                        {% endif %}
+                        {% if perms.suppliers.delete_part %}
                         <a href="{% url 'part_delete' part.id %}" style="color: #c0392b;">Удалить</a>
+                        {% endif %}
                     {% else %}
                         <span class="muted">—</span>
                     {% endif %}
@@ -75,6 +77,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">Детали не найдены. <a href="{% url 'part_create' %}">Добавить деталь</a></p>
+    <p class="muted">Детали не найдены.{% if perms.suppliers.add_part %} <a href="{% url 'part_create' %}">Добавить первую деталь</a>{% endif %}</p>
     {% endif %}
 {% endblock %}

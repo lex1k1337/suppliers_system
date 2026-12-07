@@ -25,6 +25,7 @@ from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 from .models import Part, PriceHistory, Purchase, Supplier, SupplierPart
+from .permissions import api_permission_required
 
 # Разрешенные поля для Supplier API (чтобы не принимать "лишние" поля в body).
 ALLOWED_FIELDS = {"name", "address", "phone"}
@@ -130,7 +131,7 @@ def _method_not_allowed(allowed_methods: list[str]) -> JsonResponse:
     Дополнительно выставляем заголовок Allow по HTTP-стандарту.
     """
     response = _error(
-        f"Method not allowed. Allowed methods: {', '.join(allowed_methods)}",
+        f"Метод не разрешен. Разрешенные методы: {', '.join(allowed_methods)}",
         status=405,
     )
     response["Allow"] = ", ".join(allowed_methods)
@@ -149,24 +150,24 @@ def _integrity_error_response(exc: IntegrityError) -> JsonResponse:
         or "uq_supplier_name_ci" in message
         or ("unique" in message and "name" in message)
     ):
-        return _error("Supplier with this name already exists.")
+        return _error("Поставщик с таким именем уже существует.")
     if (
         "part_article_key" in message
         or "uq_part_article_ci" in message
         or ("unique" in message and "article" in message)
     ):
-        return _error("Part with this article already exists.")
+        return _error("Деталь с таким артикулом уже существует.")
     if "uq_supplier_part_supplier_part" in message:
-        return _error("Supplier-part pair already exists.")
+        return _error("Связь поставщик-деталь уже существует.")
     if "uq_price_history_supplier_part_date_start" in message:
-        return _error("Price for this supplier-part pair and date already exists.")
+        return _error("Цена для этой связи поставщик-деталь и даты уже существует.")
     if "ck_price_history_price_gt_0" in message:
-        return _error("Price must be greater than 0.")
+        return _error("Цена должна быть больше 0.")
     if "ck_purchase_quantity_gt_0" in message:
-        return _error("Quantity must be greater than 0.")
+        return _error("Количество должно быть больше 0.")
     if "ck_purchase_price_gt_0" in message:
-        return _error("Purchase price must be greater than 0.")
-    return _error("Database constraint violation.")
+        return _error("Цена поставки должна быть больше 0.")
+    return _error("Нарушение ограничения базы данных.")
 
 
 def _read_json_body(request: HttpRequest):
@@ -200,19 +201,19 @@ def _validate_supplier_payload(payload: dict, partial: bool) -> tuple[dict | Non
     partial=True для PATCH.
     """
     if payload is None:
-        return None, _error("Invalid JSON body. Expected a JSON object.")
+        return None, _error("Неверный JSON. Ожидается JSON-объект.")
 
     unknown_fields = set(payload.keys()) - ALLOWED_FIELDS
     if unknown_fields:
         unknown = ", ".join(sorted(unknown_fields))
-        return None, _error(f"Unknown fields: {unknown}")
+        return None, _error(f"Неизвестные поля: {unknown}")
 
     if not partial:
         missing = [field for field in ("name", "address", "phone") if field not in payload]
         if missing:
-            return None, _error(f"Missing required fields: {', '.join(missing)}")
+            return None, _error(f"Отсутствуют обязательные поля: {', '.join(missing)}")
     elif not payload:
-        return None, _error("PATCH request must contain at least one field.")
+        return None, _error("PATCH-запрос должен содержать хотя бы одно поле.")
 
     cleaned: dict = {}
     for field_name, max_len in (("name", 255), ("address", 255), ("phone", 12)):
@@ -221,11 +222,15 @@ def _validate_supplier_payload(payload: dict, partial: bool) -> tuple[dict | Non
 
         raw_value = payload[field_name]
         if not isinstance(raw_value, str):
-            return None, _error(f"Field '{field_name}' must be a string.")
+            field_names_ru = {"name": "Название", "address": "Адрес", "phone": "Телефон"}
+            field_name_ru = field_names_ru.get(field_name, field_name)
+            return None, _error(f"Поле '{field_name_ru}' должно быть строкой.")
 
         value = _normalize_text(raw_value)
         if not value:
-            return None, _error(f"Field '{field_name}' cannot be empty.")
+            field_names_ru = {"name": "Название", "address": "Адрес", "phone": "Телефон"}
+            field_name_ru = field_names_ru.get(field_name, field_name)
+            return None, _error(f"Поле '{field_name_ru}' не может быть пустым.")
         if len(value) > max_len:
             if field_name == "phone":
                 return None, _error(f"Телефон слишком длинный. Максимальная длина: {max_len} символов.")
@@ -242,7 +247,7 @@ def _validate_supplier_payload(payload: dict, partial: bool) -> tuple[dict | Non
         cleaned[field_name] = value
 
     if not partial and len(cleaned) != 3:
-        return None, _error("Missing required fields: name, address, phone")
+        return None, _error("Отсутствуют обязательные поля: name, address, phone")
 
     return cleaned, None
 
@@ -251,7 +256,7 @@ def _get_supplier_or_404(supplier_id: int) -> tuple[Supplier | None, JsonRespons
     """Ищем Supplier по id; при отсутствии возвращаем JSON 404."""
     supplier = Supplier.objects.filter(id=supplier_id).first()
     if supplier is None:
-        return None, _error(f"Supplier with id={supplier_id} was not found.", status=404)
+        return None, _error(f"Поставщик с id={supplier_id} не найден.", status=404)
     return supplier, None
 
 
@@ -259,7 +264,7 @@ def _get_part_or_404(part_id: int) -> tuple[Part | None, JsonResponse | None]:
     """Ищем Part по id; при отсутствии возвращаем JSON 404."""
     part = Part.objects.filter(id=part_id).first()
     if part is None:
-        return None, _error(f"Part with id={part_id} was not found.", status=404)
+        return None, _error(f"Деталь с id={part_id} не найдена.", status=404)
     return part, None
 
 
@@ -271,7 +276,7 @@ def _get_supplier_part_or_404(supplier_part_id: int) -> tuple[SupplierPart | Non
         .first()
     )
     if supplier_part is None:
-        return None, _error(f"SupplierPart with id={supplier_part_id} was not found.", status=404)
+        return None, _error(f"Связь поставщик-деталь с id={supplier_part_id} не найдена.", status=404)
     return supplier_part, None
 
 
@@ -283,7 +288,7 @@ def _get_price_or_404(price_id: int) -> tuple[PriceHistory | None, JsonResponse 
         .first()
     )
     if price_record is None:
-        return None, _error(f"PriceHistory with id={price_id} was not found.", status=404)
+        return None, _error(f"Запись истории цен с id={price_id} не найдена.", status=404)
     return price_record, None
 
 
@@ -295,7 +300,7 @@ def _get_purchase_or_404(purchase_id: int) -> tuple[Purchase | None, JsonRespons
         .first()
     )
     if purchase is None:
-        return None, _error(f"Purchase with id={purchase_id} was not found.", status=404)
+        return None, _error(f"Поставка с id={purchase_id} не найдена.", status=404)
     return purchase, None
 
 
@@ -308,7 +313,7 @@ def _check_name_uniqueness(name: str, exclude_supplier_id: int | None = None) ->
     if exclude_supplier_id is not None:
         queryset = queryset.exclude(id=exclude_supplier_id)
     if queryset.exists():
-        return _error(f"Supplier with name '{name}' already exists.")
+        return _error(f"Поставщик с именем '{name}' уже существует.")
     return None
 
 
@@ -318,7 +323,7 @@ def _check_article_uniqueness(article: str, exclude_part_id: int | None = None) 
     if exclude_part_id is not None:
         queryset = queryset.exclude(id=exclude_part_id)
     if queryset.exists():
-        return _error(f"Part with article '{article}' already exists.")
+        return _error(f"Деталь с артикулом '{article}' уже существует.")
     return None
 
 
@@ -328,32 +333,53 @@ def _parse_positive_int(value, field_name: str) -> tuple[int | None, JsonRespons
     bool специально запрещаем, т.к. в Python bool наследуется от int.
     """
     if isinstance(value, bool):
-        return None, _error(f"Field '{field_name}' must be an integer.")
+        field_names_ru = {
+            "supplier_id": "ID поставщика",
+            "part_id": "ID детали",
+            "supplier_part_id": "ID связи поставщик-деталь",
+            "quantity": "Количество"
+        }
+        field_name_ru = field_names_ru.get(field_name, field_name)
+        return None, _error(f"Поле '{field_name_ru}' должно быть целым числом.")
     if isinstance(value, int):
         parsed = value
     elif isinstance(value, str) and value.strip().isdigit():
         parsed = int(value.strip())
     else:
-        return None, _error(f"Field '{field_name}' must be an integer.")
+        field_names_ru = {
+            "supplier_id": "ID поставщика",
+            "part_id": "ID детали",
+            "supplier_part_id": "ID связи поставщик-деталь",
+            "quantity": "Количество"
+        }
+        field_name_ru = field_names_ru.get(field_name, field_name)
+        return None, _error(f"Поле '{field_name_ru}' должно быть целым числом.")
 
     if parsed <= 0:
-        return None, _error(f"Field '{field_name}' must be greater than 0.")
+        field_names_ru = {
+            "supplier_id": "ID поставщика",
+            "part_id": "ID детали",
+            "supplier_part_id": "ID связи поставщик-деталь",
+            "quantity": "Количество"
+        }
+        field_name_ru = field_names_ru.get(field_name, field_name)
+        return None, _error(f"Поле '{field_name_ru}' должно быть больше 0.")
     return parsed, None
 
 
 def _validate_supplier_part_payload(payload: dict) -> tuple[dict | None, JsonResponse | None]:
     """Валидация тела запроса для создания связи SupplierPart."""
     if payload is None:
-        return None, _error("Invalid JSON body. Expected a JSON object.")
+        return None, _error("Неверный JSON. Ожидается JSON-объект.")
 
     unknown_fields = set(payload.keys()) - SUPPLIER_PART_ALLOWED_FIELDS
     if unknown_fields:
         unknown = ", ".join(sorted(unknown_fields))
-        return None, _error(f"Unknown fields: {unknown}")
+        return None, _error(f"Неизвестные поля: {unknown}")
 
     missing = [field for field in ("supplier_id", "part_id") if field not in payload]
     if missing:
-        return None, _error(f"Missing required fields: {', '.join(missing)}")
+        return None, _error(f"Отсутствуют обязательные поля: {', '.join(missing)}")
 
     supplier_id, supplier_error = _parse_positive_int(payload["supplier_id"], "supplier_id")
     if supplier_error:
@@ -396,29 +422,29 @@ def _parse_iso_date(value, field_name: str) -> tuple[date | None, JsonResponse |
 def _parse_price(value) -> tuple[Decimal | None, JsonResponse | None]:
     """Проверка цены: число и строго > 0."""
     if isinstance(value, bool):
-        return None, _error("Field 'price' must be a number.")
+        return None, _error("Поле 'Цена' должно быть числом.")
     try:
         parsed = Decimal(str(value).strip())
     except (InvalidOperation, AttributeError):
-        return None, _error("Field 'price' must be a valid number.")
+        return None, _error("Поле 'Цена' должно быть корректным числом.")
     if parsed <= 0:
-        return None, _error("Field 'price' must be greater than 0.")
+        return None, _error("Поле 'Цена' должно быть больше 0.")
     return parsed, None
 
 
 def _validate_price_payload(payload: dict) -> tuple[dict | None, JsonResponse | None]:
     """Валидация тела запроса для создания записи цены."""
     if payload is None:
-        return None, _error("Invalid JSON body. Expected a JSON object.")
+        return None, _error("Неверный JSON. Ожидается JSON-объект.")
 
     unknown_fields = set(payload.keys()) - PRICE_ALLOWED_FIELDS
     if unknown_fields:
         unknown = ", ".join(sorted(unknown_fields))
-        return None, _error(f"Unknown fields: {unknown}")
+        return None, _error(f"Неизвестные поля: {unknown}")
 
     missing = [field for field in ("supplier_part_id", "date_start", "price") if field not in payload]
     if missing:
-        return None, _error(f"Missing required fields: {', '.join(missing)}")
+        return None, _error(f"Отсутствуют обязательные поля: {', '.join(missing)}")
 
     supplier_part_id, supplier_part_id_error = _parse_positive_int(payload["supplier_part_id"], "supplier_part_id")
     if supplier_part_id_error:
@@ -457,61 +483,60 @@ def _validate_part_payload(
     require_note=True используется для PUT, когда note обязателен.
     """
     if payload is None:
-        return None, _error("Invalid JSON body. Expected a JSON object.")
+        return None, _error("Неверный JSON. Ожидается JSON-объект.")
 
     unknown_fields = set(payload.keys()) - PART_ALLOWED_FIELDS
     if unknown_fields:
         unknown = ", ".join(sorted(unknown_fields))
-        return None, _error(f"Unknown fields: {unknown}")
+        return None, _error(f"Неизвестные поля: {unknown}")
 
     if not partial:
         missing = [field for field in ("article", "name") if field not in payload]
         if missing:
-            return None, _error(f"Missing required fields: {', '.join(missing)}")
+            return None, _error(f"Отсутствуют обязательные поля: {', '.join(missing)}")
         if require_note and "note" not in payload:
-            return None, _error("Missing required fields: note")
+            return None, _error("Отсутствуют обязательные поля: note")
     elif not payload:
-        return None, _error("PATCH request must contain at least one field.")
+        return None, _error("PATCH-запрос должен содержать хотя бы одно поле.")
 
     cleaned: dict = {}
 
     if "article" in payload:
         raw_article = payload["article"]
         if not isinstance(raw_article, str):
-            return None, _error("Field 'article' must be a string.")
+            return None, _error("Поле 'Артикул' должно быть строкой.")
         article = _normalize_text(raw_article)
         if not article:
-            return None, _error("Field 'article' cannot be empty.")
+            return None, _error("Поле 'Артикул' не может быть пустым.")
         if len(article) > 64:
-            return None, _error("Field 'article' is too long. Max length is 64.")
+            return None, _error("Поле 'Артикул' слишком длинное. Максимальная длина: 64.")
         if not ARTICLE_RE.fullmatch(article):
             return None, _error(
-                "Field 'article' has invalid format. Allowed: letters, digits, dot, underscore, hyphen."
+                "Поле 'Артикул' имеет неверный формат. Разрешены: буквы, цифры, точка, подчеркивание, дефис."
             )
         cleaned["article"] = article
 
     if "name" in payload:
         raw_name = payload["name"]
         if not isinstance(raw_name, str):
-            return None, _error("Field 'name' must be a string.")
+            return None, _error("Поле 'Название' должно быть строкой.")
         name = _normalize_text(raw_name)
         if not name:
-            return None, _error("Field 'name' cannot be empty.")
+            return None, _error("Поле 'Название' не может быть пустым.")
         if len(name) > 255:
-            return None, _error("Field 'name' is too long. Max length is 255.")
+            return None, _error("Поле 'Название' слишком длинное. Максимальная длина: 255.")
         cleaned["name"] = name
 
     if "note" in payload:
         raw_note = payload["note"]
         if not isinstance(raw_note, str):
-            return None, _error("Field 'note' must be a string.")
+            return None, _error("Поле 'Примечание' должно быть строкой.")
         note = raw_note.strip()
-        if not note:
-            return None, _error("Field 'note' cannot be empty.")
+        # Примечание может быть пустым
         cleaned["note"] = note
 
     if not partial and ("article" not in cleaned or "name" not in cleaned):
-        return None, _error("Missing required fields: article, name")
+        return None, _error("Отсутствуют обязательные поля: article, name")
 
     return cleaned, None
 
@@ -533,8 +558,8 @@ def _get_actual_price_for_date(supplier_part_id: int, target_date: date) -> tupl
     
     if price_record is None:
         return None, _error(
-            f"No price found for supplier_part_id={supplier_part_id} on or before {target_date.isoformat()}. "
-            "Please add a price history record before creating a purchase."
+            f"Цена не найдена для связи поставщик-деталь (id={supplier_part_id}) на дату {target_date.isoformat()} или ранее. "
+            "Пожалуйста, добавьте запись истории цен перед созданием поставки."
         )
     
     return price_record.price, None
@@ -543,16 +568,16 @@ def _get_actual_price_for_date(supplier_part_id: int, target_date: date) -> tupl
 def _validate_purchase_payload(payload: dict) -> tuple[dict | None, JsonResponse | None]:
     """Валидация тела запроса для создания поставки."""
     if payload is None:
-        return None, _error("Invalid JSON body. Expected a JSON object.")
+        return None, _error("Неверный JSON. Ожидается JSON-объект.")
 
     unknown_fields = set(payload.keys()) - PURCHASE_ALLOWED_FIELDS
     if unknown_fields:
         unknown = ", ".join(sorted(unknown_fields))
-        return None, _error(f"Unknown fields: {unknown}")
+        return None, _error(f"Неизвестные поля: {unknown}")
 
     missing = [field for field in ("supplier_part_id", "purchase_date", "quantity") if field not in payload]
     if missing:
-        return None, _error(f"Missing required fields: {', '.join(missing)}")
+        return None, _error(f"Отсутствуют обязательные поля: {', '.join(missing)}")
 
     supplier_part_id, supplier_part_id_error = _parse_positive_int(payload["supplier_part_id"], "supplier_part_id")
     if supplier_part_id_error:
@@ -574,6 +599,7 @@ def _validate_purchase_payload(payload: dict) -> tuple[dict | None, JsonResponse
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_supplier", POST="suppliers.add_supplier")
 def suppliers_collection_view(request: HttpRequest):
     """
     Supplier collection endpoint:
@@ -613,6 +639,12 @@ def suppliers_collection_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(
+    GET="suppliers.view_supplier",
+    PUT="suppliers.change_supplier",
+    PATCH="suppliers.change_supplier",
+    DELETE="suppliers.delete_supplier",
+)
 def supplier_detail_view(request: HttpRequest, supplier_id: int):
     """
     Supplier detail endpoint:
@@ -662,6 +694,7 @@ def supplier_detail_view(request: HttpRequest, supplier_id: int):
     return _method_not_allowed(["GET", "PUT", "PATCH", "DELETE"])
 
 
+@api_permission_required(GET="suppliers.view_supplier")
 def supplier_search_view(request: HttpRequest):
     """Поиск поставщиков по частичному совпадению имени."""
     if request.method != "GET":
@@ -669,10 +702,10 @@ def supplier_search_view(request: HttpRequest):
 
     query = request.GET.get("name", "")
     if not isinstance(query, str):
-        return _error("Query parameter 'name' must be a string.")
+        return _error("Параметр запроса 'Название' должен быть строкой.")
     query = query.strip()
     if len(query) > 255:
-        return _error("Query parameter 'name' is too long. Max length is 255.")
+        return _error("Параметр запроса 'Название' слишком длинный. Максимальная длина: 255.")
 
     suppliers = Supplier.objects.all()
     if query:
@@ -683,6 +716,7 @@ def supplier_search_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_part", POST="suppliers.add_part")
 def parts_collection_view(request: HttpRequest):
     """
     Part collection endpoint:
@@ -723,6 +757,12 @@ def parts_collection_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(
+    GET="suppliers.view_part",
+    PUT="suppliers.change_part",
+    PATCH="suppliers.change_part",
+    DELETE="suppliers.delete_part",
+)
 def part_detail_view(request: HttpRequest, part_id: int):
     """
     Part detail endpoint:
@@ -773,6 +813,7 @@ def part_detail_view(request: HttpRequest, part_id: int):
     return _method_not_allowed(["GET", "PUT", "PATCH", "DELETE"])
 
 
+@api_permission_required(GET="suppliers.view_part")
 def part_search_view(request: HttpRequest):
     """Поиск деталей по артикулу и/или названию."""
     if request.method != "GET":
@@ -781,20 +822,20 @@ def part_search_view(request: HttpRequest):
     article_query = request.GET.get("article", "")
     name_query = request.GET.get("name", "")
     if not isinstance(article_query, str):
-        return _error("Query parameter 'article' must be a string.")
+        return _error("Параметр запроса 'Артикул' должен быть строкой.")
     if not isinstance(name_query, str):
-        return _error("Query parameter 'name' must be a string.")
+        return _error("Параметр запроса 'Название' должен быть строкой.")
 
     article_query = article_query.strip()
     name_query = name_query.strip()
 
     if article_query and len(article_query) > 64:
-        return _error("Query parameter 'article' is too long. Max length is 64.")
+        return _error("Параметр запроса 'Артикул' слишком длинный. Максимальная длина: 64.")
     if name_query and len(name_query) > 255:
-        return _error("Query parameter 'name' is too long. Max length is 255.")
+        return _error("Параметр запроса 'Название' слишком длинный. Максимальная длина: 255.")
     if article_query and not ARTICLE_RE.fullmatch(article_query):
         return _error(
-            "Query parameter 'article' has invalid format. Allowed: letters, digits, dot, underscore, hyphen."
+            "Параметр запроса 'Артикул' имеет неверный формат. Разрешены: буквы, цифры, точка, подчеркивание, дефис."
         )
 
     parts = Part.objects.all()
@@ -808,6 +849,7 @@ def part_search_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_supplierpart", POST="suppliers.add_supplierpart")
 def supplier_parts_collection_view(request: HttpRequest):
     """
     SupplierPart collection endpoint:
@@ -828,7 +870,7 @@ def supplier_parts_collection_view(request: HttpRequest):
             return part_error
 
         if _supplier_part_pair_exists(supplier.id, part.id):
-            return _error("Supplier-part pair already exists.")
+            return _error("Связь поставщик-деталь уже существует.")
 
         supplier_part = SupplierPart(
             supplier_id=supplier.id,
@@ -855,6 +897,7 @@ def supplier_parts_collection_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_supplierpart", DELETE="suppliers.delete_supplierpart")
 def supplier_part_detail_view(request: HttpRequest, supplier_part_id: int):
     """
     SupplierPart detail endpoint:
@@ -875,6 +918,7 @@ def supplier_part_detail_view(request: HttpRequest, supplier_part_id: int):
     return _method_not_allowed(["GET", "DELETE"])
 
 
+@api_permission_required(GET="suppliers.view_supplierpart")
 def supplier_part_exists_view(request: HttpRequest):
     """Проверка существования пары supplier_id + part_id."""
     if request.method != "GET":
@@ -884,7 +928,7 @@ def supplier_part_exists_view(request: HttpRequest):
     part_id_raw = request.GET.get("part_id")
 
     if supplier_id_raw is None or part_id_raw is None:
-        return _error("Query params 'supplier_id' and 'part_id' are required.")
+        return _error("Параметры запроса 'supplier_id' и 'part_id' обязательны.")
 
     supplier_id, supplier_id_error = _parse_positive_int(supplier_id_raw, "supplier_id")
     if supplier_id_error:
@@ -904,6 +948,7 @@ def supplier_part_exists_view(request: HttpRequest):
 
 
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_pricehistory", POST="suppliers.add_pricehistory")
 def prices_collection_view(request: HttpRequest):
     """
     PriceHistory collection endpoint:
@@ -922,7 +967,7 @@ def prices_collection_view(request: HttpRequest):
             return supplier_part_error
 
         if _price_pair_date_exists(supplier_part.id, cleaned_payload["date_start"]):
-            return _error("Price for this supplier-part pair and date already exists.")
+            return _error("Цена для этой связи поставщик-деталь и даты уже существует.")
 
         price_record = PriceHistory(
             supplier_part_id=supplier_part.id,
@@ -980,6 +1025,7 @@ def prices_collection_view(request: HttpRequest):
     return _method_not_allowed(["GET", "POST"])
 
 
+@api_permission_required(GET="suppliers.view_pricehistory")
 def prices_by_supplier_part_view(request: HttpRequest, supplier_part_id: int):
     """Список цен для конкретной связи supplier_part."""
     if request.method != "GET":
@@ -998,6 +1044,7 @@ def prices_by_supplier_part_view(request: HttpRequest, supplier_part_id: int):
     return JsonResponse(data, safe=False)
 
 
+@api_permission_required(GET="suppliers.view_pricehistory")
 def price_unique_date_view(request: HttpRequest):
     """Проверка уникальности даты для пары supplier_part_id + date_start."""
     if request.method != "GET":
@@ -1007,7 +1054,7 @@ def price_unique_date_view(request: HttpRequest):
     date_start_raw = request.GET.get("date_start")
 
     if supplier_part_id_raw is None or date_start_raw is None:
-        return _error("Query params 'supplier_part_id' and 'date_start' are required.")
+        return _error("Параметры запроса 'supplier_part_id' и 'date_start' обязательны.")
 
     supplier_part_id, supplier_part_id_error = _parse_positive_int(supplier_part_id_raw, "supplier_part_id")
     if supplier_part_id_error:
@@ -1025,9 +1072,8 @@ def price_unique_date_view(request: HttpRequest):
         }
     )
 
-
-
 @csrf_exempt
+@api_permission_required(GET="suppliers.view_purchase", POST="suppliers.add_purchase")
 def purchases_collection_view(request: HttpRequest):
     """
     Purchase collection endpoint:
@@ -1110,6 +1156,7 @@ def purchases_collection_view(request: HttpRequest):
     return _method_not_allowed(["GET", "POST"])
 
 
+@api_permission_required(GET="suppliers.view_purchase")
 def purchase_detail_view(request: HttpRequest, purchase_id: int):
     """
     Purchase detail endpoint:
@@ -1125,6 +1172,7 @@ def purchase_detail_view(request: HttpRequest, purchase_id: int):
     return JsonResponse(_purchase_to_dict(purchase))
 
 
+@api_permission_required(GET="suppliers.view_purchase")
 def purchases_by_supplier_part_view(request: HttpRequest, supplier_part_id: int):
     """Список поставок для конкретной связи supplier_part."""
     if request.method != "GET":

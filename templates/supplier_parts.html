@@ -17,7 +17,7 @@
         <div class="toolbar-left">
             <span class="muted">Список зарегистрированных пар поставщик–деталь.</span>
         </div>
-        {% if user.is_staff or user.is_superuser %}
+        {% if perms.suppliers.add_supplierpart %}
             <a class="btn" href="{% url 'supplier_part_create' %}">Добавить пару</a>
         {% endif %}
     </div>
@@ -26,7 +26,6 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
                 <th>Поставщик</th>
                 <th>Деталь</th>
                 <th>Действия</th>
@@ -35,11 +34,10 @@
         <tbody>
             {% for pair in supplier_parts %}
             <tr>
-                <td>{{ pair.id }}</td>
                 <td>{{ pair.supplier.name }}</td>
                 <td>{{ pair.part.article }} - {{ pair.part.name }}</td>
                 <td class="actions">
-                    {% if user.is_staff or user.is_superuser %}
+                    {% if perms.suppliers.delete_supplierpart %}
                         <a href="{% url 'supplier_part_delete' pair.id %}" style="color: #c0392b;">Удалить</a>
                     {% else %}
                         <span class="muted">—</span>
@@ -66,6 +64,6 @@
     </div>
     {% endif %}
     {% else %}
-    <p class="muted">Связи не найдены. <a href="{% url 'supplier_part_create' %}">Добавить связь</a></p>
+    <p class="muted">Связи не найдены.{% if perms.suppliers.add_supplierpart %} <a href="{% url 'supplier_part_create' %}">Добавить первую связь</a>{% endif %}</p>
     {% endif %}
 {% endblock %}

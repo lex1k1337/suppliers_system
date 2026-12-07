@@ -121,6 +121,8 @@ class PriceHistory(models.Model):
     class Meta:
         db_table = "price_history"
         ordering = ["-date_start", "-id"]
+        verbose_name = "Price history"
+        verbose_name_plural = "Price histories"
         # 1) Уникальность даты внутри пары supplier_part.
         # 2) Цена строго больше нуля.
         constraints = [
